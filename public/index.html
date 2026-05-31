@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>古代都江堰水利工程模拟系统</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <h1>🏔️ 古代都江堰水利工程模拟系统</h1>
+            <p class="subtitle">鱼嘴分流 · 飞沙堰排沙 · 宝瓶口引水</p>
+        </header>
+
+        <div class="main-content">
+            <div class="canvas-container">
+                <canvas id="simulationCanvas" width="900" height="600"></canvas>
+                <div class="canvas-legend">
+                    <span class="legend-item"><span class="legend-color water"></span>岷江</span>
+                    <span class="legend-item"><span class="legend-color outer-river"></span>外江（排洪）</span>
+                    <span class="legend-item"><span class="legend-color inner-river"></span>内江（灌溉）</span>
+                    <span class="legend-item"><span class="legend-color sediment"></span>泥沙</span>
+                    <span class="legend-item"><span class="legend-color structure"></span>工程建筑</span>
+                </div>
+                
+                <div class="curve-section">
+                    <h3>📈 分流特性曲线</h3>
+                    <div class="curve-controls">
+                        <select id="curveParam" class="curve-select">
+                            <option value="waterLevel">水位变化</option>
+                            <option value="fishMouthWidth">鱼嘴宽度</option>
+                            <option value="fishMouthPosition">鱼嘴位置</option>
+                            <option value="fishMouthAngle">鱼嘴角度</option>
+                            <option value="inflow">入流流量</option>
+                            <option value="sedimentConcentration">含沙量</option>
+                        </select>
+                        <button id="generateCurveBtn" class="btn btn-primary" style="padding: 8px 16px; font-size: 0.9rem;">生成曲线</button>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="diversionChart" width="860" height="250"></canvas>
+                    </div>
+                    <div class="chart-legend">
+                        <span class="chart-legend-item"><span class="chart-color chart-line1"></span>分流比例</span>
+                        <span class="chart-legend-item"><span class="chart-color chart-line2"></span>排沙量</span>
+                        <span class="chart-legend-item"><span class="chart-color chart-area"></span>外江流量</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="control-panel">
+                <div class="control-section">
+                    <h3>⚙️ 工程参数控制</h3>
+                    
+                    <div class="slider-group">
+                        <label>
+                            <span class="label-text">岷江水位</span>
+                            <span class="value-display" id="waterLevelValue">8.0 m</span>
+                        </label>
+                        <input type="range" id="waterLevel" min="2" max="15" step="0.1" value="8">
+                        <div class="slider-labels">
+                            <span>枯水期</span>
+                            <span>丰水期</span>
+                        </div>
+                    </div>
+
+                    <div class="slider-group">
+                        <label>
+                            <span class="label-text">飞沙堰高度</span>
+                            <span class="value-display" id="weirHeightValue">7.0 m</span>
+                        </label>
+                        <input type="range" id="weirHeight" min="3" max="12" step="0.1" value="7">
+                    </div>
+
+                    <div class="slider-group">
+                        <label>
+                            <span class="label-text">岷江流量</span>
+                            <span class="value-display" id="inflowValue">800 m³/s</span>
+                        </label>
+                        <input type="range" id="inflow" min="100" max="5000" step="10" value="800">
+                    </div>
+
+                    <div class="slider-group">
+                        <label>
+                            <span class="label-text">含沙量</span>
+                            <span class="value-display" id="sedimentValue">0.80 kg/m³</span>
+                        </label>
+                        <input type="range" id="sediment" min="0.1" max="3" step="0.05" value="0.8">
+                    </div>
+
+                    <div class="subsection-header">
+                        <span>🐟 鱼嘴几何参数</span>
+                    </div>
+
+                    <div class="slider-group">
+                        <label>
+                            <span class="label-text">鱼嘴宽度</span>
+                            <span class="value-display" id="fishMouthWidthValue">30 m</span>
+                        </label>
+                        <input type="range" id="fishMouthWidth" min="15" max="50" step="1" value="30">
+                    </div>
+
+                    <div class="slider-group">
+                        <label>
+                            <span class="label-text">鱼嘴位置</span>
+                            <span class="value-display" id="fishMouthPositionValue">0.50</span>
+                        </label>
+                        <input type="range" id="fishMouthPosition" min="0.2" max="0.8" step="0.01" value="0.5">
+                    </div>
+
+                    <div class="slider-group">
+                        <label>
+                            <span class="label-text">鱼嘴角度</span>
+                            <span class="value-display" id="fishMouthAngleValue">15°</span>
+                        </label>
+                        <input type="range" id="fishMouthAngle" min="5" max="30" step="1" value="15">
+                    </div>
+
+                    <div class="button-group">
+                        <button id="calculateBtn" class="btn btn-primary">🔄 实时计算</button>
+                        <button id="saveSnapshotBtn" class="btn btn-secondary">💾 保存快照</button>
+                        <button id="loadSnapshotsBtn" class="btn btn-secondary">📋 历史快照</button>
+                    </div>
+                </div>
+
+                <div class="optimization-section">
+                    <h3>🎯 工程智能优化</h3>
+                    <div class="optimization-controls">
+                        <div class="opt-group">
+                            <label class="opt-label">优化目标</label>
+                            <select id="optimizationTarget" class="opt-select">
+                                <option value="diversion">最大外江分流（排洪）</option>
+                                <option value="irrigation">最大内江分流（灌溉）</option>
+                                <option value="flushing">最大排沙效率</option>
+                                <option value="balanced">综合平衡优化</option>
+                            </select>
+                        </div>
+                        <div class="opt-group">
+                            <label class="opt-label">迭代次数</label>
+                            <select id="optimizationIterations" class="opt-select">
+                                <option value="30">快速 (30次)</option>
+                                <option value="50" selected>标准 (50次)</option>
+                                <option value="100">精细 (100次)</option>
+                            </select>
+                        </div>
+                        <button id="runOptimizationBtn" class="btn btn-success">🚀 开始优化</button>
+                    </div>
+                    <div id="optimizationResult" class="optimization-result" style="display: none;">
+                        <h4>最优方案</h4>
+                        <div class="opt-result-grid">
+                            <div class="opt-result-item">
+                                <span class="opt-result-label">鱼嘴宽度</span>
+                                <span class="opt-result-value" id="optWidth">-</span>
+                            </div>
+                            <div class="opt-result-item">
+                                <span class="opt-result-label">鱼嘴位置</span>
+                                <span class="opt-result-value" id="optPosition">-</span>
+                            </div>
+                            <div class="opt-result-item">
+                                <span class="opt-result-label">鱼嘴角度</span>
+                                <span class="opt-result-value" id="optAngle">-</span>
+                            </div>
+                            <div class="opt-result-item">
+                                <span class="opt-result-label">适应度</span>
+                                <span class="opt-result-value" id="optFitness">-</span>
+                            </div>
+                        </div>
+                        <button id="applyOptimizationBtn" class="btn btn-primary" style="margin-top: 10px; width: 100%;">✅ 应用最优参数</button>
+                    </div>
+                </div>
+
+                <div class="result-section">
+                    <h3>📊 计算结果</h3>
+                    <div class="result-grid">
+                        <div class="result-item">
+                            <span class="result-label">外江流量</span>
+                            <span class="result-value" id="outerFlow">--</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">内江流量</span>
+                            <span class="result-value" id="innerFlow">--</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">分流比例</span>
+                            <span class="result-value" id="diversionRatio">--</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">水流速度</span>
+                            <span class="result-value" id="velocity">--</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">泥沙淤积</span>
+                            <span class="result-value" id="sedimentDeposited">--</span>
+                        </div>
+                        <div class="result-item">
+                            <span class="result-label">飞沙堰排沙</span>
+                            <span class="result-value" id="sedimentFlushed">--</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="info-section">
+                    <h3>ℹ️ 工程原理</h3>
+                    <div class="info-content">
+                        <p><strong>四六分水：</strong>枯水期60%流入内江灌溉，40%流入外江；丰水期则相反。</p>
+                        <p><strong>飞沙堰：</strong>利用弯道环流原理，当水位超过堰顶时，泥沙随洪水排入外江。</p>
+                        <p><strong>宝瓶口：</strong>控制内江进水流量，起到节制闸作用，保证灌区安全。</p>
+                    </div>
+                </div>
+
+                <div class="snapshots-section" id="snapshotsSection" style="display: none;">
+                    <h3>📋 历史快照</h3>
+                    <div id="snapshotsList" class="snapshots-list"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="snapshotModal" class="modal">
+        <div class="modal-content">
+            <h3>保存工程快照</h3>
+            <input type="text" id="snapshotName" placeholder="输入快照名称" class="modal-input">
+            <div class="modal-buttons">
+                <button id="confirmSaveBtn" class="btn btn-primary">确认保存</button>
+                <button id="cancelSaveBtn" class="btn btn-secondary">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/hydraulics.js"></script>
+    <script src="js/canvas.js"></script>
+    <script src="js/chart.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
